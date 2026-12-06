@@ -1,0 +1,25 @@
+diff -ru a/src/agribot_vs_node.cpp b/src/agribot_vs_node.cpp
+--- a/src/agribot_vs_node.cpp	2026-12-06 23:55:17.548888360 +0100
++++ b/src/agribot_vs_node.cpp	2026-12-06 23:55:17.552888388 +0100
+@@ -44,7 +44,8 @@
+       if(vs_NodeH.agribotVS.single_camera_mode){
+         I_secondary = I_primary;
+       }
+-      if(!vs_NodeH.agribotVS.mask_tune){
++      // wait until both cameras delivered a frame (lines[0] is read below)
++      if(!vs_NodeH.agribotVS.mask_tune && !vs_NodeH.agribotVS.front_cam.lines.empty() && !vs_NodeH.agribotVS.back_cam.lines.empty()){
+         vs_NodeH.agribotVS.switching_controller(*I_primary, *I_secondary, vs_NodeH.agribotVS.min_points_switch);
+ 
+         if(vs_NodeH.agribotVS.camera_ID == 1){
+diff -ru a/src/agribot_vs_nodehandler.cpp b/src/agribot_vs_nodehandler.cpp
+--- a/src/agribot_vs_nodehandler.cpp	2026-12-06 23:55:17.548888360 +0100
++++ b/src/agribot_vs_nodehandler.cpp	2026-12-06 23:55:17.551888381 +0100
+@@ -27,7 +27,7 @@
+   IMU_sub = nodeHandle_.subscribe("/imu/data", 1000, &AgribotVSNodeHandler::imuCallBack,this);
+   
+   // Publishers
+-  Time_pub = nodeHandle_.advertise<rosgraph_msgs::Clock>("/clock", 10);
++  Time_pub = nodeHandle_.advertise<rosgraph_msgs::Clock>("/vs_clock", 10);
+   VSVelocityPub = nodeHandle_.advertise<geometry_msgs::Twist>("/cmd_vel", 10);
+   Log_pub = nodeHandle_.advertise<visual_crop_row_navigation::vs_msg>("/vs_msg", 10);
+ 

@@ -1,0 +1,34 @@
+<?xml version="1.0"?>
+<!-- Headless AgriBot simulation in a generated crop field + visual servoing navigation. -->
+<launch>
+  <arg name="world" default="/tmp/field.world"/>
+  <arg name="field" default="/tmp/field"/>
+  <arg name="params" default="$(find visual_crop_row_navigation)/docker/agribot_vs_sim.yaml"/>
+  <arg name="x" default="-0.8"/>
+  <arg name="y" default="0.0"/>
+  <arg name="time_limit" default="900"/>
+  <arg name="run_vs" default="true"/>
+  <arg name="run_eval" default="true"/>
+  <arg name="results" default="/results"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world)"/>
+    <arg name="gui" value="false"/>
+    <arg name="paused" value="false"/>
+    <arg name="use_sim_time" value="true"/>
+  </include>
+
+  <param name="robot_description" command="$(find xacro)/xacro '$(find agribot_control)/urdf/agribot.xacro'"/>
+  <node name="agribot_spawn" pkg="gazebo_ros" type="spawn_model" output="screen" respawn="false"
+        args="-x $(arg x) -y $(arg y) -z 1.13 -Y 0 -urdf -param robot_description -model agribot"/>
+
+  <node if="$(arg run_vs)" pkg="visual_crop_row_navigation" type="agribot_vs_node" name="agribot_vs" output="log"
+        launch-prefix="$(find visual_crop_row_navigation)/docker/wait_for_crops.py">
+    <rosparam command="load" file="$(arg params)"/>
+    <remap from="/front/rgb/image_raw" to="/agribot/front_camera/image_raw"/>
+    <remap from="/back/rgb/image_raw" to="/agribot/back_camera/image_raw"/>
+  </node>
+
+  <node if="$(arg run_eval)" pkg="visual_crop_row_navigation" type="evaluate.py" name="vs_evaluator" output="screen"
+        required="true" args="--field $(arg field) --time_limit $(arg time_limit) --out $(arg results)"/>
+</launch>
